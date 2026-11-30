@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Management System</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Authentication / Initial Setup Shell -->
+  <div id="auth-shell" class="auth-shell">
+    <main class="auth-card" id="auth-main">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">LMS</div>
+        <div>
+          <h1 id="auth-heading">Library Management System</h1>
+          <p class="auth-subtitle" id="auth-subtitle">Sign in to access catalog, circulation, and member records.</p>
+        </div>
+      </div>
+
+      <div id="auth-error-banner" class="alert-banner alert-error" role="alert" hidden></div>
+
+      <!-- Initial One-Time Administrator Setup (shown only when zero admins exist) -->
+      <form id="form-setup-admin" class="auth-form" method="post" hidden>
+        <div class="setup-notice">
+          <strong>Initial Administrator Setup</strong>
+          <p>No administrator account exists yet. Create the first administrator account to initialize the system.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="setup-name">Full name</label>
+          <input id="setup-name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="100">
+        </div>
+
+        <div class="form-group">
+          <label for="setup-email">Email address</label>
+          <input id="setup-email" name="email" type="email" autocomplete="username" spellcheck="false" required maxlength="120">
+        </div>
+
+        <div class="form-group">
+          <label for="setup-password">Password</label>
+          <p id="setup-password-hint" class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
+          <div class="password-row">
+            <input id="setup-password" name="password" type="password" autocomplete="new-password" aria-describedby="setup-password-hint" minlength="8" maxlength="128" required>
+            <button type="button" class="btn btn-secondary toggle-password" data-target="setup-password" aria-pressed="false">Show</button>
+          </div>
+        </div>
+
+        <div class="form-group" id="setup-token-group" hidden>
+          <label for="setup-token">Setup token</label>
+          <p id="setup-token-hint" class="field-hint">Required by server configuration (ADMIN_SETUP_TOKEN).</p>
+          <input id="setup-token" name="setup_token" type="password" autocomplete="off" aria-describedby="setup-token-hint">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Create Administrator Account</button>
+      </form>
+
+      <!-- Standard Sign In / Member Registration Tabs -->
+      <div id="auth-tabs-container" hidden>
+        <div class="tab-bar" role="tablist" aria-label="Authentication mode">
+          <button type="button" role="tab" id="tab-login" class="tab-btn active" aria-selected="true" aria-controls="form-login">Sign In</button>
+          <button type="button" role="tab" id="tab-register" class="tab-btn" aria-selected="false" aria-controls="form-register">Member Sign Up</button>
+        </div>
+
+        <form id="form-login" class="auth-form" method="post">
+          <div class="form-group">
+            <label for="login-email">Email address</label>
+            <input id="login-email" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="next" required>
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Password</label>
+            <div class="password-row">
+              <input id="login-password" name="password" type="password" autocomplete="current-password" enterkeyhint="done" required>
+              <button type="button" class="btn btn-secondary toggle-password" data-target="login-password" aria-pressed="false">Show</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <form id="form-register" class="auth-form" method="post" hidden>
+          <div class="form-group">
+            <label for="reg-name">Full name</label>
+            <input id="reg-name" name="full_name" type="text" autocomplete="name" enterkeyhint="next" required minlength="2" maxlength="100">
+          </div>
+
+          <div class="form-group">
+            <label for="reg-email">Email address</label>
+            <input id="reg-email" name="email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="next" required maxlength="120">
+          </div>
+
+          <div class="form-group">
+            <label for="reg-phone">Phone number (optional)</label>
+            <input id="reg-phone" name="phone" type="tel" autocomplete="tel" enterkeyhint="next" maxlength="30">
+          </div>
+
+          <div class="form-group">
+            <label for="reg-password">Password</label>
+            <p id="reg-password-hint" class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
+            <div class="password-row">
+              <input id="reg-password" name="password" type="password" autocomplete="new-password" aria-describedby="reg-password-hint" enterkeyhint="done" required minlength="8" maxlength="128">
+              <button type="button" class="btn btn-secondary toggle-password" data-target="reg-password" aria-pressed="false">Show</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">Create Member Account</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- Authenticated Application Workspace -->
+  <div id="app-shell" class="app-shell" hidden>
+    <aside id="sidebar" class="sidebar" aria-label="Application navigation">
+      <div class="sidebar-header">
+        <div class="brand-mark" aria-hidden="true">LMS</div>
+        <div>
+          <span class="brand-title">Library System</span>
+          <span class="brand-role" id="sidebar-role-label">Workspace</span>
+        </div>
+        <button type="button" id="btn-close-sidebar" class="btn btn-ghost mobile-only" aria-label="Close navigation menu">Close</button>
+      </div>
+
+      <nav aria-label="Primary" class="sidebar-nav">
+        <ul id="nav-list">
+          <li data-roles="admin,librarian">
+            <button type="button" class="nav-btn active" data-view="dashboard">Overview</button>
+          </li>
+          <li data-roles="admin,librarian,member">
+            <button type="button" class="nav-btn" data-view="catalog">Book Catalog</button>
+          </li>
+          <li data-roles="admin,librarian">
+            <button type="button" class="nav-btn" data-view="circulation">Circulation</button>
+          </li>
+          <li data-roles="admin,librarian">
+            <button type="button" class="nav-btn" data-view="members">Members</button>
+          </li>
+          <li data-roles="member">
+            <button type="button" class="nav-btn" data-view="my-loans">My Loans &amp; Fines</button>
+          </li>
+          <li data-roles="admin">
+            <button type="button" class="nav-btn" data-view="staff">Staff Accounts</button>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-summary">
+          <div class="user-name" id="current-user-name">User</div>
+          <div class="user-meta" id="current-user-meta">email</div>
+        </div>
+        <button type="button" id="btn-logout" class="btn btn-secondary btn-block">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-open-sidebar" class="btn btn-secondary mobile-only" aria-expanded="false" aria-controls="sidebar">Menu</button>
+          <h1 id="page-title" tabindex="-1">Overview</h1>
+        </div>
+        <div class="topbar-actions" id="topbar-actions">
+          <span id="loading-indicator" class="loading-pill" hidden>Loading...</span>
+          <button type="button" id="btn-quick-issue" class="btn btn-primary" data-roles="admin,librarian">Issue Book</button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content">
+        <!-- Overview Section (Staff) -->
+        <section id="view-dashboard" class="view-section">
+          <div class="stats-grid" id="dashboard-stats">
+            <article class="stat-card">
+              <p class="stat-label">Book Titles</p>
+              <p class="stat-value" id="stat-titles">0</p>
+              <p class="stat-note" id="stat-copies-note">0 total copies</p>
+            </article>
+            <article class="stat-card">
+              <p class="stat-label">Available Copies</p>
+              <p class="stat-value" id="stat-available">0</p>
+              <p class="stat-note">Ready to borrow</p>
+            </article>
+            <article class="stat-card">
+              <p class="stat-label">Active Loans</p>
+              <p class="stat-value" id="stat-active-loans">0</p>
+              <p class="stat-note" id="stat-overdue-note">0 overdue</p>
+            </article>
+            <article class="stat-card">
+              <p class="stat-label">Registered Members</p>
+              <p class="stat-value" id="stat-members">0</p>
+              <p class="stat-note" id="stat-fines-note">$0.00 active fines</p>
+            </article>
+          </div>
+
+          <div class="dashboard-split">
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Recent Circulation</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-view-all-loans">View All</button>
+              </div>
+              <div tabindex="0" role="region" aria-labelledby="recent-loans-caption" class="table-wrapper">
+                <table class="data-table">
+                  <caption id="recent-loans-caption" class="visually-hidden">Recent library loans</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Loan ID</th>
+                      <th scope="col">Book</th>
+                      <th scope="col">Member</th>
+                      <th scope="col">Due Date</th>
+                      <th scope="col">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-loans-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h2>Collection by Category</h2>
+              </div>
+              <div id="category-breakdown" class="category-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Catalog Section (All Authenticated Roles) -->
+        <section id="view-catalog" class="view-section" hidden>
+          <div class="toolbar">
+            <search class="search-controls">
+              <form id="form-catalog-filter" class="filter-bar">
+                <div class="filter-field filter-grow">
+                  <label for="catalog-search" class="visually-hidden">Search books</label>
+                  <input id="catalog-search" name="q" type="search" placeholder="Search by title, author, ISBN, or category" autocomplete="off">
+                </div>
+                <div class="filter-field">
+                  <label for="catalog-category" class="visually-hidden">Category</label>
+                  <select id="catalog-category" name="category">
+                    <option value="">All Categories</option>
+                  </select>
+                </div>
+                <div class="filter-field">
+                  <label for="catalog-availability" class="visually-hidden">Availability</label>
+                  <select id="catalog-availability" name="availability">
+                    <option value="all">All Copies</option>
+                    <option value="available">Available Only</option>
+                    <option value="borrowed">Currently Borrowed</option>
+                  </select>
+                </div>
+                <div class="filter-field">
+                  <label for="catalog-sort" class="visually-hidden">Sort by</label>
+                  <select id="catalog-sort" name="sort">
+                    <option value="title">Sort: Title (A-Z)</option>
+                    <option value="author">Sort: Author (A-Z)</option>
+                    <option value="available">Sort: Most Available</option>
+                    <option value="newest">Sort: Recently Added</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-secondary">Apply</button>
+              </form>
+            </search>
+            <button type="button" id="btn-open-add-book" class="btn btn-primary" data-roles="admin,librarian">Add Book</button>
+          </div>
+
+          <div class="panel">
+            <div tabindex="0" role="region" aria-labelledby="catalog-caption" class="table-wrapper">
+              <table class="data-table responsive-table" id="catalog-table">
+                <caption id="catalog-caption" class="visually-hidden">Library book catalog</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Title &amp; Author</th>
+                    <th scope="col">ISBN</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Year</th>
+                    <th scope="col">Availability</th>
+                    <th scope="col" class="actions-col" data-roles="admin,librarian">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="catalog-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Circulation Section (Staff) -->
+        <section id="view-circulation" class="view-section" hidden>
+          <div class="toolbar">
+            <div class="filter-tabs" role="group" aria-label="Filter loan status">
+              <button type="button" class="chip-btn active" data-loan-filter="all">All</button>
+              <button type="button" class="chip-btn" data-loan-filter="ACTIVE">Active</button>
+              <button type="button" class="chip-btn" data-loan-filter="OVERDUE">Overdue</button>
+              <button type="button" class="chip-btn" data-loan-filter="RETURNED">Returned</button>
+            </div>
+            <div class="toolbar-right">
+              <search>
+                <form id="form-loan-search" class="inline-search">
+                  <label for="loan-search-input" class="visually-hidden">Search loans</label>
+                  <input id="loan-search-input" type="search" placeholder="Search loan, book, or member" autocomplete="off">
+                  <button type="submit" class="btn btn-secondary">Search</button>
+                </form>
+              </search>
+              <button type="button" id="btn-open-issue-loan" class="btn btn-primary">Issue Book</button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div tabindex="0" role="region" aria-labelledby="loans-caption" class="table-wrapper">
+              <table class="data-table responsive-table" id="loans-table">
+                <caption id="loans-caption" class="visually-hidden">Library circulation and borrowing history</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Loan ID</th>
+                    <th scope="col">Book</th>
+                    <th scope="col">Member</th>
+                    <th scope="col">Issue / Due</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Fine</th>
+                    <th scope="col" class="actions-col">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="loans-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Members Section (Staff) -->
+        <section id="view-members" class="view-section" hidden>
+          <div class="toolbar">
+            <search>
+              <form id="form-member-search" class="filter-bar">
+                <div class="filter-field filter-grow">
+                  <label for="member-search-input" class="visually-hidden">Search members</label>
+                  <input id="member-search-input" type="search" placeholder="Search by member name, email, or code" autocomplete="off">
+                </div>
+                <div class="filter-field">
+                  <label for="member-status-filter" class="visually-hidden">Member status</label>
+                  <select id="member-status-filter">
+                    <option value="all">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Suspended">Suspended</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-secondary">Filter</button>
+              </form>
+            </search>
+            <button type="button" id="btn-open-add-member" class="btn btn-primary">Register Member</button>
+          </div>
+
+          <div class="panel">
+            <div tabindex="0" role="region" aria-labelledby="members-caption" class="table-wrapper">
+              <table class="data-table responsive-table" id="members-table">
+                <caption id="members-caption" class="visually-hidden">Registered library members</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Code</th>
+                    <th scope="col">Member</th>
+                    <th scope="col">Phone</th>
+                    <th scope="col">Loans</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="actions-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="members-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- My Loans Section (Member Self-Service) -->
+        <section id="view-my-loans" class="view-section" hidden>
+          <div class="stats-grid stats-grid-3">
+            <article class="stat-card">
+              <p class="stat-label">Active Borrowed Books</p>
+              <p class="stat-value" id="my-active-count">0</p>
+            </article>
+            <article class="stat-card">
+              <p class="stat-label">Overdue Items</p>
+              <p class="stat-value" id="my-overdue-count">0</p>
+            </article>
+            <article class="stat-card">
+              <p class="stat-label">Accrued Active Fines</p>
+              <p class="stat-value" id="my-active-fines">$0.00</p>
+              <p class="stat-note" id="my-historical-fines">$0.00 returned fine total</p>
+            </article>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h2>My Borrowing History</h2>
+            </div>
+            <div tabindex="0" role="region" aria-labelledby="my-loans-caption" class="table-wrapper">
+              <table class="data-table responsive-table" id="my-loans-table">
+                <caption id="my-loans-caption" class="visually-hidden">Your borrowed books and fine history</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Loan ID</th>
+                    <th scope="col">Book</th>
+                    <th scope="col">Issue Date</th>
+                    <th scope="col">Due Date</th>
+                    <th scope="col">Return Date</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Fine</th>
+                  </tr>
+                </thead>
+                <tbody id="my-loans-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Staff Accounts Section (Admin Only) -->
+        <section id="view-staff" class="view-section" hidden>
+          <div class="toolbar">
+            <div>
+              <h2>Staff Directory</h2>
+              <p class="section-note">Manage administrator and librarian accounts.</p>
+            </div>
+            <button type="button" id="btn-open-add-staff" class="btn btn-primary">Add Staff Account</button>
+          </div>
+
+          <div class="panel">
+            <div tabindex="0" role="region" aria-labelledby="staff-caption" class="table-wrapper">
+              <table class="data-table responsive-table" id="staff-table">
+                <caption id="staff-caption" class="visually-hidden">Staff accounts</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Name</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Account Status</th>
+                    <th scope="col">Created</th>
+                  </tr>
+                </thead>
+                <tbody id="staff-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Native Modal Dialogs -->
+  <dialog id="dialog-book" aria-labelledby="dialog-book-title">
+    <div class="dialog-header">
+      <h1 id="dialog-book-title">Add Book</h1>
+      <button type="button" class="btn btn-ghost btn-sm dialog-close" data-close-dialog="dialog-book" aria-label="Close dialog">Close</button>
+    </div>
+    <form id="form-book" class="dialog-form">
+      <input type="hidden" id="book-edit-id" value="">
+      <div id="book-form-error" class="alert-banner alert-error" role="alert" hidden></div>
+
+      <div class="form-group">
+        <label for="book-title">Book title</label>
+        <input id="book-title" name="title" type="text" required maxlength="200" autofocus>
+      </div>
+      <div class="form-group">
+        <label for="book-author">Author</label>
+        <input id="book-author" name="author" type="text" required maxlength="150">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="book-isbn">ISBN</label>
+          <input id="book-isbn" name="isbn" type="text" required minlength="10" maxlength="20" placeholder="978-0132350884">
+        </div>
+        <div class="form-group">
+          <label for="book-year">Published year</label>
+          <input id="book-year" name="published_year" type="number" min="1000" max="2100">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="book-category">Category</label>
+          <input id="book-category" name="category" type="text" list="category-suggestions" required maxlength="80">
+          <datalist id="category-suggestions">
+            <option value="Computer Science"></option>
+            <option value="Software Engineering"></option>
+            <option value="Classic"></option>
+            <option value="Fiction"></option>
+            <option value="History"></option>
+            <option value="Science"></option>
+            <option value="Biography"></option>
+          </datalist>
+        </div>
+        <div class="form-group">
+          <label for="book-copies">Total copies</label>
+          <input id="book-copies" name="total_copies" type="number" min="1" max="500" value="1" required>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary dialog-close" data-close-dialog="dialog-book">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="book-submit-btn">Save Book</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-member" aria-labelledby="dialog-member-title">
+    <div class="dialog-header">
+      <h1 id="dialog-member-title">Register Member</h1>
+      <button type="button" class="btn btn-ghost btn-sm dialog-close" data-close-dialog="dialog-member" aria-label="Close dialog">Close</button>
+    </div>
+    <form id="form-member" class="dialog-form">
+      <input type="hidden" id="member-edit-id" value="">
+      <div id="member-form-error" class="alert-banner alert-error" role="alert" hidden></div>
+
+      <div class="form-group">
+        <label for="member-name">Full name</label>
+        <input id="member-name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="100" autofocus>
+      </div>
+      <div class="form-group">
+        <label for="member-email">Email address</label>
+        <input id="member-email" name="email" type="email" autocomplete="email" spellcheck="false" required maxlength="120">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="member-phone">Phone number</label>
+          <input id="member-phone" name="phone" type="tel" autocomplete="tel" maxlength="30">
+        </div>
+        <div class="form-group">
+          <label for="member-status">Account status</label>
+          <select id="member-status" name="status">
+            <option value="Active">Active</option>
+            <option value="Suspended">Suspended</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary dialog-close" data-close-dialog="dialog-member">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="member-submit-btn">Save Member</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-issue" aria-labelledby="dialog-issue-title">
+    <div class="dialog-header">
+      <h1 id="dialog-issue-title">Issue Book</h1>
+      <button type="button" class="btn btn-ghost btn-sm dialog-close" data-close-dialog="dialog-issue" aria-label="Close dialog">Close</button>
+    </div>
+    <form id="form-issue" class="dialog-form">
+      <div id="issue-form-error" class="alert-banner alert-error" role="alert" hidden></div>
+
+      <div class="form-group">
+        <label for="issue-book-select">Select available book</label>
+        <select id="issue-book-select" name="book_id" required autofocus></select>
+      </div>
+      <div class="form-group">
+        <label for="issue-member-select">Select active member</label>
+        <select id="issue-member-select" name="member_id" required></select>
+      </div>
+      <div class="form-group">
+        <label for="issue-loan-days">Loan duration (days)</label>
+        <input id="issue-loan-days" name="loan_days" type="number" min="1" max="90" value="14" required>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary dialog-close" data-close-dialog="dialog-issue">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm Issue</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-staff" aria-labelledby="dialog-staff-title">
+    <div class="dialog-header">
+      <h1 id="dialog-staff-title">Add Staff Account</h1>
+      <button type="button" class="btn btn-ghost btn-sm dialog-close" data-close-dialog="dialog-staff" aria-label="Close dialog">Close</button>
+    </div>
+    <form id="form-staff" class="dialog-form">
+      <div id="staff-form-error" class="alert-banner alert-error" role="alert" hidden></div>
+
+      <div class="form-group">
+        <label for="staff-name">Full name</label>
+        <input id="staff-name" name="full_name" type="text" required minlength="2" maxlength="100" autofocus>
+      </div>
+      <div class="form-group">
+        <label for="staff-email">Email address</label>
+        <input id="staff-email" name="email" type="email" spellcheck="false" required maxlength="120">
+      </div>
+      <div class="form-group">
+        <label for="staff-role">Role</label>
+        <select id="staff-role" name="role">
+          <option value="librarian">Librarian</option>
+          <option value="admin">Administrator</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="staff-password">Initial password</label>
+        <p id="staff-password-hint" class="field-hint">Use 8 or more characters with at least one letter and one number.</p>
+        <input id="staff-password" name="password" type="password" autocomplete="new-password" aria-describedby="staff-password-hint" minlength="8" maxlength="128" required>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary dialog-close" data-close-dialog="dialog-staff">Cancel</button>
+        <button type="submit" class="btn btn-primary">Create Staff Account</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialog-confirm" aria-labelledby="dialog-confirm-title">
+    <div class="dialog-header">
+      <h1 id="dialog-confirm-title">Confirm Action</h1>
+    </div>
+    <p id="dialog-confirm-message" class="confirm-message"></p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+      <button type="submit" value="confirm" id="dialog-confirm-btn" class="btn btn-danger">Confirm</button>
+    </form>
+  </dialog>
+</body>
+</html>
